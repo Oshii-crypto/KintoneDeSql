@@ -7,12 +7,14 @@
  * 
  */
 using KintoneDeSql.Managers;
+using KintoneDeSql.Properties;
 using KintoneDeSql.Requests.Cybozu;
 using KintoneDeSql.Requests.Plugins;
 using KintoneDeSql.Responses.Cybozu.Groups;
 using KintoneDeSql.Responses.Plugin;
 using KintoneDeSql.Responses.Plugins;
 using KintoneDeSql.Windows;
+using System.Data;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -57,68 +59,88 @@ public partial class PluginsControl : UserControl//, INotifyPropertyChanged
     private void _getClick(object sender_, RoutedEventArgs e_)
     {
         var win = new WaitWindow();
-        _progresssBarCount = win.ProgressCount;
+        var progresssBarCount = win.ProgressCount;
 
         win.Run = async () =>
         {
-            var offset = 0;
-            var count = 0;
-            const int _LIMIT = KintoneManager.CYBOZU_LIMIT;
-            do
+            //var offset = 0;
+            //var count = 0;
+            //const int _LIMIT = KintoneManager.CYBOZU_LIMIT;
+            //do
+            //{
+            //    var response = await PluginRequest.Instance.Insert(offset, _LIMIT, false);
+            //    if (response == null)
+            //    {
+            //        break;
+            //    }
+            //    if (response.ListPlugin == null)
+            //    {
+            //        break;
+            //    }                        //
+            //    count = response.ListPlugin.Count;
+            //    offset += count;
+            //    //
+            //    _pluginAppInsert(response.ListPlugin);
+
+            //} while (count == _LIMIT);
+
+            //return PluginRequest;
+            await PluginRequest.Instance.InsertAll(KintoneManager.CYBOZU_LIMIT, false);
+            _pluginControl.Load();
+            var dataView = _pluginControl.GridDataView;
+            if (dataView != null)
             {
-                var response = await PluginRequest.Instance.Insert(offset, _LIMIT, false);
-                if (response == null)
+                int count = 0;
+                progresssBarCount?.Invoke(count, dataView.Count, "Plugins");
+
+                foreach (DataRowView row in dataView)
                 {
-                    break;
+                    var id = row[Resource.COLUMN_RESPONSE_ID].ToString();
+
+                    if (string.IsNullOrEmpty(id) == false)
+                    {
+                        await PluginAppRequest.Instance.InsertAll(id, KintoneManager.CYBOZU_LIMIT, false);
+                    }
+                    progresssBarCount?.Invoke(++count);
                 }
-                if (response.ListPlugin == null)
-                {
-                    break;
-                }                        //
-                count = response.ListPlugin.Count;
-                offset += count;
                 //
-                _pluginAppInsert(response.ListPlugin);
-
-            } while (count == _LIMIT);
-
-            return offset;
+            }
         };
         win.ShowDialog();
-        _progresssBarCount = null;
+        //_progresssBarCount = null;
         _loadDatabase();
     }
 
-    private async void _pluginAppInsert(IList<PluginValue> list_)
-    {
-        const int _LIMIT = KintoneManager.RECORD_LIMIT;
+    //private async void _pluginAppInsert(IList<PluginValue> list_)
+    //{
+    //    const int _LIMIT = KintoneManager.RECORD_LIMIT;
 
-        var pluginCount = 0;
-        _progresssBarCount?.Invoke(pluginCount, list_.Count, "Plugin App");
-        foreach (var plugIn in list_)
-        {
-            var offset = 0;
-            var count = 0;
+    //    var pluginCount = 0;
+    //    _progresssBarCount?.Invoke(pluginCount, list_.Count, "Plugin App");
+    //    foreach (var plugIn in list_)
+    //    {
+    //        var offset = 0;
+    //        var count = 0;
 
-            do
-            {
-                var response = await PluginAppRequest.Instance.Insert(plugIn.Id, offset, _LIMIT,false);
-                if (response == null)
-                {
-                    break;
-                }
-                if (response.ListApp.Count == 0)
-                {
-                    break;
-                }
-                //
-                count = response.ListApp.Count;
-                offset += count;
-                //
-                _progresssBarCount?.Invoke(++pluginCount);
-            } while (count == _LIMIT);
-        }
-    }
+    //        do
+    //        {
+    //            var response = await PluginAppRequest.Instance.Insert(plugIn.Id, offset, _LIMIT,false);
+    //            if (response == null)
+    //            {
+    //                break;
+    //            }
+    //            if (response.ListApp.Count == 0)
+    //            {
+    //                break;
+    //            }
+    //            //
+    //            count = response.ListApp.Count;
+    //            offset += count;
+    //            //
+    //            _progresssBarCount?.Invoke(++pluginCount);
+    //        } while (count == _LIMIT);
+    //    }
+    //}
 
     /// <summary>
     /// 再読み込み
